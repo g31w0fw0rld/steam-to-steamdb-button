@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Steam to SteamDB Button
 // @namespace    https://store.steampowered.com/
-// @version      1.4.3
+// @version      1.4.4
 // @description  Adds three buttons to Steam game, bundle and package pages. SteamDB links to that exact product (price history, technical data, package contents, change tracking), built from the ID in the URL. GG.deals searches Steam-DRM deals with no store-rating floor, and PCGamingWiki searches for compatibility and fixes. Both search by the English name, taken from Steam's own API, because the store translates game names and both sites index in English; both say so in a tooltip drawn by the store itself.
 // @author       g31w0fw0rld
 // @license      MIT
@@ -66,28 +66,34 @@
     // Cada tipo lo saca de un sitio, y los tres del mismo JSON que ya se pedía:
     //   /app/    `filters=basic` trae `fullgame`, que Steam rellena SOLO cuando la
     //            ficha pertenece a otra: el appid 2060310 (REDmod) responde
-    //            fullgame { appid: 1091500, name: "Cyberpunk 2077" }.
-    //            NO se mira el `type`. Se miraba, y solo se aceptaba "dlc", con lo
-    //            que se perdían tres casos que traen `fullgame` igual:
-    //              224580  type "mod"   -> Arma 2: Operation Arrowhead
+    //            fullgame { appid: 1091500, name: "Cyberpunk 2077" }. Del `type` se
+    //            mira UNA sola cosa, la excepción de los mods; ver abajo.
+    //            Fiarse de `fullgame` y no de una lista de tipos es lo que hace que
+    //            entren casos que se perdían cuando solo se aceptaba "dlc":
     //              2015890 type "music" -> Cult of the Lamb   (banda sonora)
     //              4329470 type "demo"  -> el juego que demuestra
-    //            y la taxonomía de Steam no se sostiene como criterio: la banda
+    //            porque la taxonomía de Steam no se sostiene como criterio: la banda
     //            sonora de UNDERTALE (391570) es type "dlc" y la de Cult of the Lamb
-    //            es "music", haciendo lo mismo. Fiarse de `fullgame` cubre los tipos
-    //            de hoy y los que Valve invente, sin lista que mantener.
-    //            Y no se lleva por delante los mods sueltos: los de Source
-    //            publicados en Steam —Age of Chivalry, Synergy, Eternal Silence,
-    //            Smashball, D.I.P.R.I.P., Insurgency: MIC— son type "mod" SIN
-    //            `fullgame`, así que se quedan con su nombre, que es lo correcto:
-    //            todos tienen artículo propio en PCGamingWiki, y "Arma II: DayZ Mod"
-    //            no lo tiene.
+    //            es "music", haciendo lo mismo. Con `fullgame` entran también los
+    //            tipos que Valve invente, sin lista que mantener.
+    //
+    //            **La excepción son los MODS (`type` "mod"), que se quedan con su
+    //            propio nombre aunque declaren `fullgame`.** El motivo es de
+    //            PCGamingWiki, no de Steam: hay mods con artículo propio en la wiki
+    //            —Age of Chivalry, Synergy, Eternal Silence, Smashball, D.I.P.R.I.P.,
+    //            Insurgency: MIC—, y mandarlos al juego base sería perder justo la
+    //            página que les corresponde. Esos seis no declaran `fullgame`, así
+    //            que para ellos no hacía falta la excepción; sí para "Arma II: DayZ
+    //            Mod" (224580), que sí lo declara. Se llegó a publicar sin ella en
+    //            1.4.3 y se revirtió en 1.4.4. No volver a «arreglarlo».
     //   /sub/    `apps` es la lista de juegos del paquete, CON su nombre. Solo sirve
     //            si hay exactamente uno: el sub 847489 trae Black Myth: Wukong y se
     //            resuelve, mientras que el 469 (The Orange Box) trae siete y no hay
     //            un juego al que mandar a PCGamingWiki.
     //   /bundle/ `appids`, misma regla del único elemento, pero SIN nombre: ese hay
     //            que ir a buscarlo aparte (ver fetchEnglishNames).
+    // `type` de las fichas que son un mod, la única excepción a fiarse de `fullgame`.
+    const STEAM_TYPE_MOD = 'mod';
     const NAME_SOURCES = {
         app: {
             url: (id) => `/api/appdetails?appids=${id}&l=english&filters=basic`,
@@ -96,7 +102,7 @@
                 if (!data?.name) return null;
                 return {
                     name: data.name,
-                    baseName: data.fullgame?.name || ''
+                    baseName: data.type === STEAM_TYPE_MOD ? '' : (data.fullgame?.name || '')
                 };
             }
         },
@@ -131,6 +137,14 @@
     // conservador; el tope de entradas es para que no crezca sin fin.
     const NAME_CACHE_KEY = 'steam2steamdb-en-names';
     const NAME_CACHE_TTL = 30 * 24 * 60 * 60 * 1000;   // 30 días
+    // Versión de lo que se guarda en la caché. **Súbela SIEMPRE que cambie lo que se
+    // guarda o cómo se calcula.** Una entrada escrita por una versión anterior tiene
+    // la misma forma, así que se lee como buena y devuelve el resultado VIEJO durante
+    // 30 días: el arreglo se publica, el usuario actualiza y no ve ningún cambio en
+    // las fichas que ya había visitado. Pasó con los mods de GOG en 1.5.2. Las
+    // entradas sin este campo son de antes y cuentan como no encontradas; se vuelven
+    // a pedir y se sobrescriben.
+    const NAME_CACHE_SCHEMA = 2;
     const NAME_CACHE_MAX = 200;                        // entradas
     const NAME_TIMEOUT_MS = 8000;
 
@@ -196,123 +210,123 @@
     const I18N = {
         en: {
             ggTip: 'Searches the title on GG.deals with the Steam DRM filter. Being a title search, it may not hit the exact game.',
-            pcgwTip: 'Searches PCGamingWiki (compatibility and fixes) for the game itself: without the edition suffix and, if the page belongs to another game — a DLC, a mod, a soundtrack — by that game. Being a name search, it may not hit the exact article.'
+            pcgwTip: 'Searches PCGamingWiki (compatibility and fixes) for the game itself: without the edition suffix and, if the page belongs to another game — a DLC, a soundtrack, a demo — by that game. Being a name search, it may not hit the exact article.'
         },
         es: {
             ggTip: 'Busca el título en GG.deals con el filtro de DRM de Steam. Al buscar por nombre, puede no dar con el juego exacto.',
-            pcgwTip: 'Busca en PCGamingWiki (compatibilidad y arreglos) el juego en sí: sin el sufijo de edición y, si la ficha pertenece a otro juego —un DLC, un mod, una banda sonora—, por ese juego. Al buscar por nombre, puede no dar con el artículo exacto.'
+            pcgwTip: 'Busca en PCGamingWiki (compatibilidad y arreglos) el juego en sí: sin el sufijo de edición y, si la ficha pertenece a otro juego —un DLC, una banda sonora, una demo—, por ese juego. Al buscar por nombre, puede no dar con el artículo exacto.'
         },
         'es-419': {
             ggTip: 'Busca el título en GG.deals con el filtro de DRM de Steam. Al buscar por nombre, puede que no encuentre el juego exacto.',
-            pcgwTip: 'Busca en PCGamingWiki (compatibilidad y arreglos) el juego en sí: sin el sufijo de edición y, si la ficha pertenece a otro juego —un DLC, un mod, una banda sonora—, por ese juego. Al buscar por nombre, puede que no encuentre el artículo exacto.'
+            pcgwTip: 'Busca en PCGamingWiki (compatibilidad y arreglos) el juego en sí: sin el sufijo de edición y, si la ficha pertenece a otro juego —un DLC, una banda sonora, una demo—, por ese juego. Al buscar por nombre, puede que no encuentre el artículo exacto.'
         },
         de: {
             ggTip: 'Sucht den Titel auf GG.deals mit dem Steam-DRM-Filter. Da es eine Titelsuche ist, wird nicht immer das exakte Spiel getroffen.',
-            pcgwTip: 'Sucht auf PCGamingWiki (Kompatibilität und Fixes) nach dem Spiel selbst: ohne Editions-Zusatz und, wenn die Seite zu einem anderen Spiel gehört – ein DLC, eine Mod, ein Soundtrack –, nach diesem Spiel. Da nach dem Namen gesucht wird, trifft es nicht immer den genauen Artikel.'
+            pcgwTip: 'Sucht auf PCGamingWiki (Kompatibilität und Fixes) nach dem Spiel selbst: ohne Editions-Zusatz und, wenn die Seite zu einem anderen Spiel gehört – ein DLC, ein Soundtrack, eine Demo –, nach diesem Spiel. Da nach dem Namen gesucht wird, trifft es nicht immer den genauen Artikel.'
         },
         fr: {
             ggTip: 'Recherche le titre sur GG.deals avec le filtre DRM Steam. S’agissant d’une recherche par titre, le jeu exact peut ne pas être trouvé.',
-            pcgwTip: 'Recherche sur PCGamingWiki (compatibilité et correctifs) le jeu lui-même : sans le suffixe d\'édition et, si la fiche appartient à un autre jeu — un DLC, un mod, une bande-son —, par ce jeu. S\'agissant d\'une recherche par nom, elle peut ne pas tomber sur l\'article exact.'
+            pcgwTip: 'Recherche sur PCGamingWiki (compatibilité et correctifs) le jeu lui-même : sans le suffixe d\'édition et, si la fiche appartient à un autre jeu — un DLC, une bande-son, une démo —, par ce jeu. S\'agissant d\'une recherche par nom, elle peut ne pas tomber sur l\'article exact.'
         },
         it: {
             ggTip: 'Cerca il titolo su GG.deals con il filtro DRM di Steam. Trattandosi di una ricerca per titolo, potrebbe non trovare il gioco esatto.',
-            pcgwTip: 'Cerca su PCGamingWiki (compatibilità e correzioni) il gioco vero e proprio: senza il suffisso di edizione e, se la scheda appartiene a un altro gioco — un DLC, una mod, una colonna sonora —, tramite quel gioco. Trattandosi di una ricerca per nome, potrebbe non trovare l\'articolo esatto.'
+            pcgwTip: 'Cerca su PCGamingWiki (compatibilità e correzioni) il gioco vero e proprio: senza il suffisso di edizione e, se la scheda appartiene a un altro gioco — un DLC, una colonna sonora, una demo —, tramite quel gioco. Trattandosi di una ricerca per nome, potrebbe non trovare l\'articolo esatto.'
         },
         nl: {
             ggTip: 'Zoekt de titel op GG.deals met het Steam-DRM-filter. Omdat het een titelzoekopdracht is, wordt niet altijd het exacte spel gevonden.',
-            pcgwTip: 'Zoekt op PCGamingWiki (compatibiliteit en fixes) naar het spel zelf: zonder het editiesuffix en, als de pagina bij een ander spel hoort — een DLC, een mod, een soundtrack —, op dat spel. Omdat het op naam zoekt, vindt het niet altijd het juiste artikel.'
+            pcgwTip: 'Zoekt op PCGamingWiki (compatibiliteit en fixes) naar het spel zelf: zonder het editiesuffix en, als de pagina bij een ander spel hoort — een DLC, een soundtrack, een demo —, op dat spel. Omdat het op naam zoekt, vindt het niet altijd het juiste artikel.'
         },
         pt: {
             ggTip: 'Procura o título no GG.deals com o filtro de DRM da Steam. Sendo uma pesquisa por título, pode não encontrar o jogo exato.',
-            pcgwTip: 'Procura no PCGamingWiki (compatibilidade e correções) o próprio jogo: sem o sufixo de edição e, se a página pertencer a outro jogo — um DLC, um mod, uma banda sonora —, por esse jogo. Sendo uma pesquisa por nome, pode não encontrar o artigo exato.'
+            pcgwTip: 'Procura no PCGamingWiki (compatibilidade e correções) o próprio jogo: sem o sufixo de edição e, se a página pertencer a outro jogo — um DLC, uma banda sonora, uma demo —, por esse jogo. Sendo uma pesquisa por nome, pode não encontrar o artigo exato.'
         },
         'pt-br': {
             ggTip: 'Busca o título no GG.deals com o filtro de DRM da Steam. Por ser uma busca por título, pode não encontrar o jogo exato.',
-            pcgwTip: 'Busca no PCGamingWiki (compatibilidade e correções) o próprio jogo: sem o sufixo de edição e, se a página pertencer a outro jogo — uma DLC, um mod, uma trilha sonora —, por esse jogo. Por ser uma busca por nome, pode não encontrar o artigo exato.'
+            pcgwTip: 'Busca no PCGamingWiki (compatibilidade e correções) o próprio jogo: sem o sufixo de edição e, se a página pertencer a outro jogo — uma DLC, uma trilha sonora, uma demo —, por esse jogo. Por ser uma busca por nome, pode não encontrar o artigo exato.'
         },
         pl: {
             ggTip: 'Wyszukuje tytuł w GG.deals z filtrem DRM Steam. Ponieważ to wyszukiwanie po tytule, może nie trafić w dokładną grę.',
-            pcgwTip: 'Szuka w PCGamingWiki (zgodność i poprawki) samej gry: bez dopisku edycji, a jeśli strona należy do innej gry — DLC, mod, ścieżka dźwiękowa — po tej grze. Ponieważ to wyszukiwanie po nazwie, może nie trafić w dokładny artykuł.'
+            pcgwTip: 'Szuka w PCGamingWiki (zgodność i poprawki) samej gry: bez dopisku edycji, a jeśli strona należy do innej gry — DLC, ścieżka dźwiękowa, demo — po tej grze. Ponieważ to wyszukiwanie po nazwie, może nie trafić w dokładny artykuł.'
         },
         ru: {
             ggTip: 'Ищет название на GG.deals с фильтром DRM Steam. Это поиск по названию, поэтому нужная игра может не найтись.',
-            pcgwTip: 'Ищет в PCGamingWiki (совместимость и исправления) саму игру: без суффикса издания, а если страница относится к другой игре — DLC, мод, саундтрек — по этой игре. Это поиск по названию, поэтому он может не попасть в нужную статью.'
+            pcgwTip: 'Ищет в PCGamingWiki (совместимость и исправления) саму игру: без суффикса издания, а если страница относится к другой игре — DLC, издание, саундтрек — по этой игре. Это поиск по названию, поэтому он может не попасть в нужную статью.'
         },
         uk: {
             ggTip: 'Шукає назву на GG.deals із фільтром DRM Steam. Це пошук за назвою, тож потрібна гра може не знайтися.',
-            pcgwTip: 'Шукає в PCGamingWiki (сумісність і виправлення) саму гру: без суфікса видання, а якщо сторінка належить до іншої гри — DLC, мод, саундтрек — за цією грою. Це пошук за назвою, тож він може не влучити в потрібну статтю.'
+            pcgwTip: 'Шукає в PCGamingWiki (сумісність і виправлення) саму гру: без суфікса видання, а якщо сторінка належить до іншої гри — DLC, видання, саундтрек — за цією грою. Це пошук за назвою, тож він може не влучити в потрібну статтю.'
         },
         cs: {
             ggTip: 'Vyhledá název na GG.deals s filtrem DRM Steam. Protože jde o vyhledávání podle názvu, nemusí najít přesnou hru.',
-            pcgwTip: 'Hledá na PCGamingWiki (kompatibilita a opravy) samotnou hru: bez přípony edice, a pokud stránka patří k jiné hře — DLC, mod, soundtrack — podle této hry. Protože jde o hledání podle názvu, nemusí trefit přesný článek.'
+            pcgwTip: 'Hledá na PCGamingWiki (kompatibilita a opravy) samotnou hru: bez přípony edice, a pokud stránka patří k jiné hře — DLC, edice, soundtrack — podle této hry. Protože jde o hledání podle názvu, nemusí trefit přesný článek.'
         },
         hu: {
             ggTip: 'Megkeresi a címet a GG.deals oldalon a Steam DRM-szűrőjével. Mivel cím szerinti keresés, előfordulhat, hogy nem a pontos játékot találja meg.',
-            pcgwTip: 'A PCGamingWikin (kompatibilitás és javítások) magát a játékot keresi: kiadás-utótag nélkül, és ha az oldal egy másik játékhoz tartozik — DLC, mod, filmzene —, annak a játéknak a nevével. Mivel névre keres, nem biztos, hogy a pontos szócikket találja el.'
+            pcgwTip: 'A PCGamingWikin (kompatibilitás és javítások) magát a játékot keresi: kiadás-utótag nélkül, és ha az oldal egy másik játékhoz tartozik — DLC, filmzene, demó —, annak a játéknak a nevével. Mivel névre keres, nem biztos, hogy a pontos szócikket találja el.'
         },
         ro: {
             ggTip: 'Caută titlul pe GG.deals cu filtrul DRM Steam. Fiind o căutare după titlu, este posibil să nu găsească jocul exact.',
-            pcgwTip: 'Caută pe PCGamingWiki (compatibilitate și remedieri) jocul în sine: fără sufixul de ediție, iar dacă pagina aparține altui joc — un DLC, un mod, o coloană sonoră — după acel joc. Fiind o căutare după nume, s-ar putea să nu nimerească articolul exact.'
+            pcgwTip: 'Caută pe PCGamingWiki (compatibilitate și remedieri) jocul în sine: fără sufixul de ediție, iar dacă pagina aparține altui joc — un DLC, o coloană sonoră, o demonstrație — după acel joc. Fiind o căutare după nume, s-ar putea să nu nimerească articolul exact.'
         },
         bg: {
             ggTip: 'Търси заглавието в GG.deals с филтъра за DRM на Steam. Тъй като е търсене по заглавие, може да не намери точната игра.',
-            pcgwTip: 'Търси в PCGamingWiki (съвместимост и поправки) самата игра: без наставката за издание, а ако страницата принадлежи на друга игра — DLC, мод, саундтрак — по тази игра. Това е търсене по име, така че може да не улучи точната статия.'
+            pcgwTip: 'Търси в PCGamingWiki (съвместимост и поправки) самата игра: без наставката за издание, а ако страницата принадлежи на друга игра — DLC, издание, саундтрак — по тази игра. Това е търсене по име, така че може да не улучи точната статия.'
         },
         el: {
             ggTip: 'Αναζητά τον τίτλο στο GG.deals με το φίλτρο DRM του Steam. Καθώς πρόκειται για αναζήτηση με τίτλο, μπορεί να μη βρει το ακριβές παιχνίδι.',
-            pcgwTip: 'Αναζητά στο PCGamingWiki (συμβατότητα και διορθώσεις) το ίδιο το παιχνίδι: χωρίς το επίθημα έκδοσης και, αν η σελίδα ανήκει σε άλλο παιχνίδι — DLC, mod, μουσική επένδυση —, με βάση εκείνο το παιχνίδι. Επειδή είναι αναζήτηση με όνομα, μπορεί να μην βρει το ακριβές άρθρο.'
+            pcgwTip: 'Αναζητά στο PCGamingWiki (συμβατότητα και διορθώσεις) το ίδιο το παιχνίδι: χωρίς το επίθημα έκδοσης και, αν η σελίδα ανήκει σε άλλο παιχνίδι — DLC, μουσική επένδυση, demo —, με βάση εκείνο το παιχνίδι. Επειδή είναι αναζήτηση με όνομα, μπορεί να μην βρει το ακριβές άρθρο.'
         },
         tr: {
             ggTip: 'Başlığı GG.deals üzerinde Steam DRM filtresiyle arar. Başlığa göre arama olduğu için tam olarak aradığınız oyunu bulamayabilir.',
-            pcgwTip: 'PCGamingWiki\'de (uyumluluk ve düzeltmeler) oyunun kendisini arar: sürüm ekini kullanmadan; sayfa başka bir oyuna aitse — DLC, mod, film müziği — o oyunun adıyla. Ada göre arama olduğu için tam makaleyi bulamayabilir.'
+            pcgwTip: 'PCGamingWiki\'de (uyumluluk ve düzeltmeler) oyunun kendisini arar: sürüm ekini kullanmadan; sayfa başka bir oyuna aitse — DLC, film müziği, demo — o oyunun adıyla. Ada göre arama olduğu için tam makaleyi bulamayabilir.'
         },
         sv: {
             ggTip: 'Söker efter titeln på GG.deals med Steams DRM-filter. Eftersom det är en titelsökning hittas inte alltid exakt rätt spel.',
-            pcgwTip: 'Söker på PCGamingWiki (kompatibilitet och fixar) efter själva spelet: utan editionssuffix och, om sidan hör till ett annat spel — en DLC, en mod, ett soundtrack —, efter det spelet. Eftersom det är en namnsökning träffar den inte alltid rätt artikel.'
+            pcgwTip: 'Söker på PCGamingWiki (kompatibilitet och fixar) efter själva spelet: utan editionssuffix och, om sidan hör till ett annat spel — en DLC, ett soundtrack, en demo —, efter det spelet. Eftersom det är en namnsökning träffar den inte alltid rätt artikel.'
         },
         da: {
             ggTip: 'Søger efter titlen på GG.deals med Steams DRM-filter. Da det er en titelsøgning, rammer den ikke altid det præcise spil.',
-            pcgwTip: 'Søger på PCGamingWiki (kompatibilitet og rettelser) efter selve spillet: uden editionssuffiks og, hvis siden hører til et andet spil — en DLC, en mod, et soundtrack —, efter det spil. Da det er en navnesøgning, rammer den ikke altid den præcise artikel.'
+            pcgwTip: 'Søger på PCGamingWiki (kompatibilitet og rettelser) efter selve spillet: uden editionssuffiks og, hvis siden hører til et andet spil — en DLC, et soundtrack, en demo —, efter det spil. Da det er en navnesøgning, rammer den ikke altid den præcise artikel.'
         },
         no: {
             ggTip: 'Søker etter tittelen på GG.deals med Steams DRM-filter. Siden det er et tittelsøk, treffer det ikke alltid det eksakte spillet.',
-            pcgwTip: 'Søker på PCGamingWiki (kompatibilitet og fikser) etter selve spillet: uten edisjonssuffiks, og hvis siden hører til et annet spill — en DLC, en mod, et lydspor — etter det spillet. Siden det er et navnesøk, treffer det ikke alltid den eksakte artikkelen.'
+            pcgwTip: 'Søker på PCGamingWiki (kompatibilitet og fikser) etter selve spillet: uten edisjonssuffiks, og hvis siden hører til et annet spill — en DLC, et lydspor, en demo — etter det spillet. Siden det er et navnesøk, treffer det ikke alltid den eksakte artikkelen.'
         },
         fi: {
             ggTip: 'Hakee nimen GG.deals-sivustolta Steamin DRM-suodattimella. Koska kyseessä on nimihaku, se ei aina osu täsmälleen oikeaan peliin.',
-            pcgwTip: 'Hakee PCGamingWikistä (yhteensopivuus ja korjaukset) itse pelin: ilman laitosliitettä, ja jos sivu kuuluu toiseen peliin — DLC, modi, ääniraita — sen pelin nimellä. Koska haku tehdään nimellä, se ei aina osu oikeaan artikkeliin.'
+            pcgwTip: 'Hakee PCGamingWikistä (yhteensopivuus ja korjaukset) itse pelin: ilman laitosliitettä, ja jos sivu kuuluu toiseen peliin — DLC, ääniraita, demo — sen pelin nimellä. Koska haku tehdään nimellä, se ei aina osu oikeaan artikkeliin.'
         },
         ja: {
             ggTip: 'GG.deals で Steam の DRM フィルターを使ってタイトルを検索します。タイトル検索のため、目的のゲームに正確に一致しない場合があります。',
-            pcgwTip: 'PCGamingWiki（互換性と修正）でゲーム本体を検索します。エディション表記は外し、ページが別のゲームに属する場合（DLC、Mod、サウンドトラックなど）はそのゲーム名で検索します。名前による検索のため、正確な記事に届かないことがあります。'
+            pcgwTip: 'PCGamingWiki（互換性と修正）でゲーム本体を検索します。エディション表記は外し、ページが別のゲームに属する場合（DLC、サウンドトラック、体験版など）はそのゲーム名で検索します。名前による検索のため、正確な記事に届かないことがあります。'
         },
         ko: {
             ggTip: 'GG.deals에서 Steam DRM 필터로 제목을 검색합니다. 제목 검색이므로 정확한 게임을 찾지 못할 수 있습니다.',
-            pcgwTip: 'PCGamingWiki(호환성 및 수정)에서 게임 자체를 검색합니다. 에디션 접미사는 빼고, 페이지가 다른 게임에 속하면(DLC, 모드, 사운드트랙 등) 그 게임 이름으로 검색합니다. 이름 검색이라 정확한 문서를 찾지 못할 수 있습니다.'
+            pcgwTip: 'PCGamingWiki(호환성 및 수정)에서 게임 자체를 검색합니다. 에디션 접미사는 빼고, 페이지가 다른 게임에 속하면(DLC, 사운드트랙, 체험판 등) 그 게임 이름으로 검색합니다. 이름 검색이라 정확한 문서를 찾지 못할 수 있습니다.'
         },
         'zh-cn': {
             ggTip: '在 GG.deals 上按 Steam DRM 筛选搜索该标题。由于是按标题搜索，可能无法精确匹配到该游戏。',
-            pcgwTip: '在 PCGamingWiki（兼容性与修复）上搜索游戏本体：去掉版本后缀；若该页面隶属于另一款游戏（DLC、Mod、原声音乐等），则按那款游戏搜索。由于是按名称搜索，可能无法精确对应到该条目。'
+            pcgwTip: '在 PCGamingWiki（兼容性与修复）上搜索游戏本体：去掉版本后缀；若该页面隶属于另一款游戏（DLC、原声音乐、试玩版等），则按那款游戏搜索。由于是按名称搜索，可能无法精确对应到该条目。'
         },
         'zh-tw': {
             ggTip: '在 GG.deals 上以 Steam DRM 篩選搜尋該標題。由於是以標題搜尋，可能無法精確對應到該遊戲。',
-            pcgwTip: '在 PCGamingWiki（相容性與修正）上搜尋遊戲本體：去掉版本後綴；若該頁面隸屬於另一款遊戲（DLC、Mod、原聲帶等），則以那款遊戲搜尋。由於是以名稱搜尋，可能無法精確對應到該條目。'
+            pcgwTip: '在 PCGamingWiki（相容性與修正）上搜尋遊戲本體：去掉版本後綴；若該頁面隸屬於另一款遊戲（DLC、原聲帶、試玩版等），則以那款遊戲搜尋。由於是以名稱搜尋，可能無法精確對應到該條目。'
         },
         th: {
             ggTip: 'ค้นหาชื่อเกมบน GG.deals ด้วยตัวกรอง DRM ของ Steam เนื่องจากเป็นการค้นหาด้วยชื่อ จึงอาจไม่ตรงกับเกมที่ต้องการพอดี',
-            pcgwTip: 'ค้นหาตัวเกมบน PCGamingWiki (ความเข้ากันได้และการแก้ไข) โดยตัดคำต่อท้ายที่ระบุรุ่นออก และหากหน้านี้เป็นของเกมอื่น (DLC, ม็อด, เพลงประกอบ) จะค้นด้วยชื่อเกมนั้น เนื่องจากเป็นการค้นด้วยชื่อ จึงอาจไม่ตรงกับบทความที่ต้องการ'
+            pcgwTip: 'ค้นหาตัวเกมบน PCGamingWiki (ความเข้ากันได้และการแก้ไข) โดยตัดคำต่อท้ายที่ระบุรุ่นออก และหากหน้านี้เป็นของเกมอื่น (DLC, เพลงประกอบ, เดโม) จะค้นด้วยชื่อเกมนั้น เนื่องจากเป็นการค้นด้วยชื่อ จึงอาจไม่ตรงกับบทความที่ต้องการ'
         },
         vi: {
             ggTip: 'Tìm tựa đề trên GG.deals với bộ lọc DRM của Steam. Vì là tìm theo tên, kết quả có thể không phải trò chơi chính xác.',
-            pcgwTip: 'Tìm chính trò chơi trên PCGamingWiki (tương thích và bản sửa lỗi): bỏ hậu tố phiên bản; nếu trang thuộc về một trò chơi khác — DLC, mod, nhạc nền — thì tìm theo trò chơi đó. Vì tìm theo tên nên có thể không ra đúng bài viết.'
+            pcgwTip: 'Tìm chính trò chơi trên PCGamingWiki (tương thích và bản sửa lỗi): bỏ hậu tố phiên bản; nếu trang thuộc về một trò chơi khác — DLC, nhạc nền, bản dùng thử — thì tìm theo trò chơi đó. Vì tìm theo tên nên có thể không ra đúng bài viết.'
         },
         id: {
             ggTip: 'Mencari judul di GG.deals dengan filter DRM Steam. Karena ini pencarian berdasarkan judul, hasilnya mungkin bukan gim yang tepat.',
-            pcgwTip: 'Mencari gim itu sendiri di PCGamingWiki (kompatibilitas dan perbaikan): tanpa sufiks edisi, dan jika halaman ini milik gim lain — DLC, mod, musik latar — berdasarkan gim tersebut. Karena mencari berdasarkan nama, hasilnya bisa meleset dari artikel yang tepat.'
+            pcgwTip: 'Mencari gim itu sendiri di PCGamingWiki (kompatibilitas dan perbaikan): tanpa sufiks edisi, dan jika halaman ini milik gim lain — DLC, musik latar, demo — berdasarkan gim tersebut. Karena mencari berdasarkan nama, hasilnya bisa meleset dari artikel yang tepat.'
         },
         ms: {
             ggTip: 'Mencari tajuk di GG.deals dengan penapis DRM Steam. Oleh kerana ini carian mengikut tajuk, ia mungkin tidak menemui permainan yang tepat.',
-            pcgwTip: 'Mencari permainan itu sendiri di PCGamingWiki (keserasian dan pembaikan): tanpa akhiran edisi, dan jika halaman ini milik permainan lain — DLC, mod, muzik latar — mengikut permainan itu. Kerana ia carian nama, ia mungkin tidak menemui artikel yang tepat.'
+            pcgwTip: 'Mencari permainan itu sendiri di PCGamingWiki (keserasian dan pembaikan): tanpa akhiran edisi, dan jika halaman ini milik permainan lain — DLC, muzik latar, demo — mengikut permainan itu. Kerana ia carian nama, ia mungkin tidak menemui artikel yang tepat.'
         }
     };
 
@@ -417,7 +431,7 @@
         try {
             const all = JSON.parse(localStorage.getItem(NAME_CACHE_KEY) || '{}');
             const hit = all[key];
-            if (hit && Date.now() - hit.ts < NAME_CACHE_TTL) return hit.names;
+            if (hit && hit.v === NAME_CACHE_SCHEMA && Date.now() - hit.ts < NAME_CACHE_TTL) return hit.names;
         } catch (e) { /* caché corrupta: se ignora y se vuelve a pedir */ }
         return null;
     }
@@ -426,7 +440,7 @@
         try {
             let all = {};
             try { all = JSON.parse(localStorage.getItem(NAME_CACHE_KEY) || '{}'); } catch (e) { all = {}; }
-            all[key] = { names, ts: Date.now() };
+            all[key] = { names, ts: Date.now(), v: NAME_CACHE_SCHEMA };
             const keys = Object.keys(all);
             if (keys.length > NAME_CACHE_MAX) {
                 keys.sort((a, b) => (all[a].ts || 0) - (all[b].ts || 0))
@@ -445,8 +459,8 @@
      * @param {string} type - Tipo de página (app, bundle, sub).
      * @param {string} id - ID numérico del producto en Steam.
      * @returns {Promise<{name: string, baseName: string}|null>} Nombre propio y, si
-     *     la ficha pertenece a otro juego, el nombre de ese juego; null si no se
-     *     pudo obtener.
+     *     la ficha pertenece a otro juego y no es un mod, el nombre de ese juego;
+     *     null si no se pudo obtener.
      */
     async function fetchEnglishNames(type, id) {
         const source = NAME_SOURCES[type];
@@ -792,9 +806,11 @@
             fetchEnglishNames(type, id).then((names) => {
                 if (!names) return;
                 const ggHref = ggDealsUrl(names.name);
-                // Si la ficha pertenece a otro juego —un DLC, un mod, una banda
-                // sonora—, PCGamingWiki va a ese juego: no tiene artículo para el
-                // complemento, lo documenta dentro del juego al que pertenece.
+                // Si la ficha pertenece a otro juego —un DLC, una banda sonora,
+                // una demo—, PCGamingWiki va a ese juego: no tiene artículo para el
+                // complemento, lo documenta dentro del juego al que pertenece. Los
+                // mods NO: se quedan con su nombre, porque muchos sí tienen artículo
+                // propio en la wiki.
                 const pcgwHref = pcgwUrl(names.baseName || names.name);
                 ggButtons.forEach((b) => { b.href = ggHref; });
                 pcgwButtons.forEach((b) => { b.href = pcgwHref; });
