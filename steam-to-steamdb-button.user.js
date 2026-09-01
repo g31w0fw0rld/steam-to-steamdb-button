@@ -1,8 +1,9 @@
 // ==UserScript==
 // @name         Steam to SteamDB Button
 // @namespace    https://store.steampowered.com/
-// @version      1.4.4
+// @version      1.4.5
 // @description  Adds three buttons to Steam game, bundle and package pages. SteamDB links to that exact product (price history, technical data, package contents, change tracking), built from the ID in the URL. GG.deals searches Steam-DRM deals with no store-rating floor, and PCGamingWiki searches for compatibility and fixes. Both search by the English name, taken from Steam's own API, because the store translates game names and both sites index in English; both say so in a tooltip drawn by the store itself.
+// @icon         data:image/png;base64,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
 // @author       g31w0fw0rld
 // @license      MIT
 // @match        https://store.steampowered.com/app/*
@@ -28,6 +29,12 @@
     const ROW_CLASS = 'sdbx-row';
     const STYLES_ID = 'steamdbButtonStyles';
     const ICON_CLASS = 'sdbx-ico';
+    const LABEL_LONG_CLASS = 'sdbx-long';
+    const LABEL_SHORT_CLASS = 'sdbx-short';
+    // El mismo corte que usa la tienda para su maqueta de móvil (game_mob.css), y
+    // se copia a propósito: por debajo de aquí es donde ella pone la fila de
+    // acciones en columna, así que es exactamente el tramo que hay que rehacer.
+    const MOBILE_MAX_WIDTH = 500;
     // Clase con la que la tienda viste sus propios tooltips. Es literalmente lo que
     // cada ficha le pasa a SetupTooltips() en su DOMContentLoaded, así que pasarla
     // aquí es lo que hace que el nuestro salga idéntico y no un div sin estilo.
@@ -571,10 +578,14 @@
      * Crea un botón con el estilo nativo de Steam (btn_black btn_medium) que abre
      * el destino en una pestaña nueva. Es un <a> real, así que funcionan el clic
      * central y "copiar dirección del enlace".
-     * @param {{ label: string, url: string, iconSvg?: string, iconUrl?: string, tooltip?: string }} opts
+     * Con `shortLabel` el botón lleva las DOS etiquetas puestas y es el CSS el que
+     * enseña una u otra según el ancho. Se hace así, y no reescribiendo el texto
+     * desde JS, para que el cambio siga al girar el teléfono o al reajustar la
+     * ventana sin escuchar `resize`.
+     * @param {{ label: string, shortLabel?: string, url: string, iconSvg?: string, iconUrl?: string, tooltip?: string }} opts
      * @returns {HTMLAnchorElement} El botón listo para insertar.
      */
-    function createBrandButton({ label, url, iconSvg, iconUrl, tooltip }) {
+    function createBrandButton({ label, shortLabel, url, iconSvg, iconUrl, tooltip }) {
         const a = document.createElement('a');
         a.className = 'btn_black btn_medium';
         a.href = url;
@@ -597,7 +608,18 @@
             img.addEventListener('error', () => img.remove());  // sin icono si el CSP lo bloquea
             span.appendChild(img);
         }
-        span.appendChild(document.createTextNode(label));
+        if (shortLabel) {
+            const long = document.createElement('span');
+            long.className = LABEL_LONG_CLASS;
+            long.textContent = label;
+            const short = document.createElement('span');
+            short.className = LABEL_SHORT_CLASS;
+            short.textContent = shortLabel;
+            span.appendChild(long);
+            span.appendChild(short);
+        } else {
+            span.appendChild(document.createTextNode(label));
+        }
         a.appendChild(span);
         return a;
     }
@@ -675,6 +697,9 @@
     function createPcgwButton(title) {
         return createBrandButton({
             label: 'PCGamingWiki',
+            // En móvil los tres botones comparten renglón y "PCGamingWiki" es la
+            // etiqueta que no cabe; el logo de al lado ya dice de qué sitio es.
+            shortLabel: 'PCGW',
             url: pcgwUrl(title),
             iconSvg: PCGW_ICON_SVG,
             tooltip: t.pcgwTip
@@ -698,6 +723,16 @@
      * un juego propio no destapa el fallo. Duplicar la clase empata a 0,2,0 y este
      * <style> va al head en tiempo de ejecución, después de las hojas de Steam, de
      * modo que a igual especificidad manda el orden y manda esta.
+     *
+     * Y en móvil la clase va TRIPLICADA, porque ahí la regla de la tienda es otra y
+     * pesa más: `html.responsive .queue_actions_ctn` (game_mob.css, 0,2,1) pone esa
+     * fila en COLUMNA. Contra `flex-direction` no había nada que oponerle —esta hoja
+     * no la declaraba—, así que los tres botones salían uno debajo del otro, y
+     * encima centrados, porque en columna el `align-items: center` de aquí arriba
+     * centra en horizontal. Triplicar la clase llega a 0,3,0 y gana; con eso, y con
+     * las medidas compactas y la etiqueta corta de PCGamingWiki, los tres caben en
+     * un renglón desde 320 px. El `flex-wrap: wrap` de la regla base sigue puesto
+     * como red: si algún día no cupieran, bajan en vez de desbordar.
      */
     function injectStyles() {
         if (document.getElementById(STYLES_ID)) return;
@@ -708,6 +743,29 @@
             .${ROW_CLASS} .btn_medium { margin: 0; }
             .${ICON_CLASS} { display: inline-flex; align-items: center; margin-right: 8px; vertical-align: middle; flex: 0 0 auto; }
             img.${ICON_CLASS} { width: 16px; height: 16px; object-fit: contain; }
+            .${LABEL_SHORT_CLASS} { display: none; }
+            @media screen and (max-width: ${MOBILE_MAX_WIDTH}px) {
+                .${ROW_CLASS}.${ROW_CLASS}.${ROW_CLASS} {
+                    flex-direction: row; justify-content: center;
+                    /* Su regla de móvil encoge la fila a su contenido y la centra
+                       como bloque (width: fit-content; margin: 0 auto). Aquí la
+                       fila ocupa el ancho y son los botones los que se centran
+                       dentro, igual que hace la tienda con su fila de
+                       Seguir/Ignorar (#rowBtnActions). */
+                    width: auto; margin: 0; gap: 4px;
+                }
+                /* El tamaño de letra de la tienda en móvil es !important
+                   (html.responsive .btn_medium > span), así que solo se le gana con
+                   otro !important y más especificidad. */
+                .${ROW_CLASS}.${ROW_CLASS}.${ROW_CLASS} .btn_medium > span {
+                    padding: 0 10px; font-size: 13px !important;
+                }
+                .${ROW_CLASS} .${ICON_CLASS} { margin-right: 5px; }
+                .${ROW_CLASS} img.${ICON_CLASS} { width: 14px; height: 14px; }
+                .${ROW_CLASS} .${ICON_CLASS} svg { height: 14px; width: auto; display: block; }
+                .${ROW_CLASS} .${LABEL_LONG_CLASS} { display: none; }
+                .${ROW_CLASS} .${LABEL_SHORT_CLASS} { display: inline; }
+            }
         `;
         (document.head || document.documentElement).appendChild(style);
     }
