@@ -1,6 +1,6 @@
 # Steam to SteamDB Button
 
-Tampermonkey userscript that adds SteamDB, GG.deals and PCGamingWiki buttons to Steam pages. / Userscript de Tampermonkey que añade botones a SteamDB, GG.deals y PCGamingWiki en las páginas de Steam.
+Userscript that adds SteamDB, GG.deals and PCGamingWiki buttons to Steam pages. / Userscript que añade botones a SteamDB, GG.deals y PCGamingWiki en las páginas de Steam.
 
 ![The three buttons in their own row below the action bar on a Steam game page](docs/screenshot-app.png)
 
@@ -46,7 +46,7 @@ Details worth knowing:
 **Language:** the labels are brand names, the same in every language. The two tooltips come in **30 languages** — English, Spanish, Latin American Spanish, German, French, Italian, Dutch, Portuguese, Brazilian Portuguese, Polish, Russian, Ukrainian, Czech, Hungarian, Romanian, Bulgarian, Greek, Turkish, Swedish, Danish, Norwegian, Finnish, Japanese, Korean, Simplified Chinese, Traditional Chinese, Thai, Vietnamese, Indonesian and Malay — read from `<html lang>`, which is the language you picked in Steam's own selector, then from your browser if the page did not say, falling back to English.
 
 **Install:**
-1. Install [Tampermonkey](https://www.tampermonkey.net/).
+1. Install a userscript manager: [Violentmonkey](https://violentmonkey.github.io/) (open source, Chrome/Edge/Firefox) or [Tampermonkey](https://www.tampermonkey.net/). On Chrome and Edge, also turn on **Allow user scripts** on the extension's own page in `chrome://extensions` — without it nothing runs.
 2. Open the installer: [steam-to-steamdb-button.user.js](https://github.com/g31w0fw0rld/steam-to-steamdb-button/raw/main/steam-to-steamdb-button.user.js) (also on [GreasyFork](https://greasyfork.org/es-419/users/1590477-g31w) and [OpenUserJS](https://openuserjs.org/users/g31w0fw0rldgmail.com/scripts)).
 
 **Sites:** `store.steampowered.com/app/*`, `/bundle/*`, `/sub/*`
@@ -73,7 +73,7 @@ Detalles que conviene saber:
 **Idioma:** las etiquetas son marcas, iguales en cualquier idioma. Los dos tooltips vienen en **30 idiomas** —inglés, español, español de Latinoamérica, alemán, francés, italiano, neerlandés, portugués, portugués de Brasil, polaco, ruso, ucraniano, checo, húngaro, rumano, búlgaro, griego, turco, sueco, danés, noruego, finés, japonés, coreano, chino simplificado, chino tradicional, tailandés, vietnamita, indonesio y malayo—, leídos del `<html lang>`, que es el idioma que elegiste en el propio selector de Steam, y luego del navegador si la página no lo dijera, con inglés como respaldo.
 
 **Instalación:**
-1. Instala [Tampermonkey](https://www.tampermonkey.net/).
+1. Instala un gestor de userscripts: [Violentmonkey](https://violentmonkey.github.io/) (código abierto, Chrome/Edge/Firefox) o [Tampermonkey](https://www.tampermonkey.net/). En Chrome y Edge, activa además **Allow user scripts** en la página de la propia extensión en `chrome://extensions`; sin eso no se ejecuta nada.
 2. Abre el instalador: [steam-to-steamdb-button.user.js](https://github.com/g31w0fw0rld/steam-to-steamdb-button/raw/main/steam-to-steamdb-button.user.js) (también en [GreasyFork](https://greasyfork.org/es-419/users/1590477-g31w) y [OpenUserJS](https://openuserjs.org/users/g31w0fw0rldgmail.com/scripts)).
 
 **Sitios:** `store.steampowered.com/app/*`, `/bundle/*`, `/sub/*`
