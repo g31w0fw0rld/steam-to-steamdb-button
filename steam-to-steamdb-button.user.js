@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Steam to SteamDB Button
 // @namespace    https://store.steampowered.com/
-// @version      1.4.7
+// @version      1.4.8
 // @description  Lookup buttons for Steam pages. Deciding whether to buy means leaving the store —price history on SteamDB, a cheaper key on GG.deals, whether it actually runs on PCGamingWiki— and retyping a name the store has already translated for you. The three buttons are there instead, aimed at that exact product, and each says in its tooltip when it can only search. It reads the page and links out; nothing else. The rest is in the repository. 30 languages.
 // @icon         data:image/png;base64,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
 // @author       g31w0fw0rld
@@ -151,7 +151,9 @@
     // las fichas que ya había visitado. Pasó con los mods de GOG en 1.5.2. Las
     // entradas sin este campo son de antes y cuentan como no encontradas; se vuelven
     // a pedir y se sobrescriben.
-    const NAME_CACHE_SCHEMA = 2;
+    // 3: ya no se guarda un bundle cuyo juego no contestó a la segunda petición;
+    // los de antes pueden llevar ese baseName vacío congelado.
+    const NAME_CACHE_SCHEMA = 3;
     const NAME_CACHE_MAX = 200;                        // entradas
     const NAME_TIMEOUT_MS = 8000;
 
@@ -259,15 +261,15 @@
         },
         ru: {
             ggTip: 'Ищет название на GG.deals с фильтром DRM Steam. Это поиск по названию, поэтому нужная игра может не найтись.',
-            pcgwTip: 'Ищет в PCGamingWiki (совместимость и исправления) саму игру: без суффикса издания, а если страница относится к другой игре — DLC, издание, саундтрек — по этой игре. Это поиск по названию, поэтому он может не попасть в нужную статью.'
+            pcgwTip: 'Ищет в PCGamingWiki (совместимость и исправления) саму игру: без суффикса издания, а если страница относится к другой игре — DLC, саундтрек, демоверсия — по этой игре. Это поиск по названию, поэтому он может не попасть в нужную статью.'
         },
         uk: {
             ggTip: 'Шукає назву на GG.deals із фільтром DRM Steam. Це пошук за назвою, тож потрібна гра може не знайтися.',
-            pcgwTip: 'Шукає в PCGamingWiki (сумісність і виправлення) саму гру: без суфікса видання, а якщо сторінка належить до іншої гри — DLC, видання, саундтрек — за цією грою. Це пошук за назвою, тож він може не влучити в потрібну статтю.'
+            pcgwTip: 'Шукає в PCGamingWiki (сумісність і виправлення) саму гру: без суфікса видання, а якщо сторінка належить до іншої гри — DLC, саундтрек, демоверсія — за цією грою. Це пошук за назвою, тож він може не влучити в потрібну статтю.'
         },
         cs: {
             ggTip: 'Vyhledá název na GG.deals s filtrem DRM Steam. Protože jde o vyhledávání podle názvu, nemusí najít přesnou hru.',
-            pcgwTip: 'Hledá na PCGamingWiki (kompatibilita a opravy) samotnou hru: bez přípony edice, a pokud stránka patří k jiné hře — DLC, edice, soundtrack — podle této hry. Protože jde o hledání podle názvu, nemusí trefit přesný článek.'
+            pcgwTip: 'Hledá na PCGamingWiki (kompatibilita a opravy) samotnou hru: bez přípony edice, a pokud stránka patří k jiné hře — DLC, soundtrack, demo — podle této hry. Protože jde o hledání podle názvu, nemusí trefit přesný článek.'
         },
         hu: {
             ggTip: 'Megkeresi a címet a GG.deals oldalon a Steam DRM-szűrőjével. Mivel cím szerinti keresés, előfordulhat, hogy nem a pontos játékot találja meg.',
@@ -279,7 +281,7 @@
         },
         bg: {
             ggTip: 'Търси заглавието в GG.deals с филтъра за DRM на Steam. Тъй като е търсене по заглавие, може да не намери точната игра.',
-            pcgwTip: 'Търси в PCGamingWiki (съвместимост и поправки) самата игра: без наставката за издание, а ако страницата принадлежи на друга игра — DLC, издание, саундтрак — по тази игра. Това е търсене по име, така че може да не улучи точната статия.'
+            pcgwTip: 'Търси в PCGamingWiki (съвместимост и поправки) самата игра: без наставката за издание, а ако страницата принадлежи на друга игра — DLC, саундтрак, демоверсия — по тази игра. Това е търсене по име, така че може да не улучи точната статия.'
         },
         el: {
             ggTip: 'Αναζητά τον τίτλο στο GG.deals με το φίλτρο DRM του Steam. Καθώς πρόκειται για αναζήτηση με τίτλο, μπορεί να μη βρει το ακριβές παιχνίδι.',
@@ -493,8 +495,13 @@
             if (!names.name) return null;
             // Un bundle de un solo juego sí tiene a quién mandar a PCGamingWiki,
             // pero ajaxresolvebundles solo da el appid: el nombre hay que pedirlo.
+            // Va con la misma señal, así que el corte de tiempo cubre las dos. Si
+            // esa segunda no contesta, el nombre del bundle sirve igual para esta
+            // visita, pero no se guarda: congelaría el baseName vacío 30 días.
             if (!names.baseName && picked.baseAppId) {
-                names.baseName = await fetchAppName(picked.baseAppId);
+                const baseName = await fetchAppName(picked.baseAppId, ctrl.signal);
+                if (baseName === null) return names;
+                names.baseName = baseName;
             }
             writeNameCache(key, names);
             return names;
@@ -509,19 +516,30 @@
      * Nombre en inglés de una app suelta. Solo lo usa el caso del bundle de un
      * único juego, que llega sin nombre. Silencioso: sin él, PCGamingWiki se queda
      * con el nombre del bundle.
+     * Lo que obtiene lo guarda con la misma clave y la misma forma que la ficha de
+     * esa app (`app:<id>`), así que sirve también al visitarla, y al revés.
      * @param {string} appId - AppID del juego.
-     * @returns {Promise<string>} Nombre en inglés, o cadena vacía.
+     * @param {AbortSignal} [signal] - Señal del corte de tiempo de quien la llama.
+     * @returns {Promise<string|null>} Nombre en inglés; cadena vacía si la API
+     *     contestó sin él; null si no contestó (y entonces no hay nada que guardar).
      */
-    async function fetchAppName(appId) {
-        const cached = readNameCache(`app:${appId}`);
+    async function fetchAppName(appId, signal) {
+        const key = `app:${appId}`;
+        const cached = readNameCache(key);
         if (cached) return cached.name || '';
         try {
-            const res = await fetch(NAME_SOURCES.app.url(appId), { credentials: 'omit' });
-            if (!res.ok) return '';
+            const res = await fetch(NAME_SOURCES.app.url(appId), { credentials: 'omit', signal });
+            if (!res.ok) return null;
             const picked = NAME_SOURCES.app.pick(await res.json(), appId);
-            return picked ? cleanApiName(picked.name) : '';
+            if (!picked) return '';
+            const names = {
+                name: cleanApiName(picked.name),
+                baseName: cleanApiName(picked.baseName)
+            };
+            if (names.name) writeNameCache(key, names);
+            return names.name;
         } catch (e) {
-            return '';
+            return null;
         }
     }
 
